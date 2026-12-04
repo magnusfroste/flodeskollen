@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flödeskollen – källkritik i flödet</title>
+  <meta name="description" content="Granska ett påhittat flöde: flagga vilseledande inlägg, spåra ett påstående till källan, skilj nyhet från åsikt och reklam, och avslöja redigerade och AI-gjorda bilder.">
+  <meta name="skolappar:version" content="1.0.0">
+  <meta name="skolappar:updated" content="2026-12-04">
+  <meta name="theme-color" content="#1f4e5f">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="app.css">
+  <!-- Skolappar's snippet: anonymous counts of how the app is used, for its maker. Remove the line to opt out. -->
+  <script src="https://www.skolappar.org/kotten.js" defer></script>
+</head>
+<body>
+  <main id="app" class="app">
+    <!-- Top left is Kotten's (Skolappar's home button): the bar starts to the right of it (style.css, .bar) -->
+    <header class="bar">
+      <button class="back" id="back" type="button" hidden aria-label="Tillbaka till stationerna">‹ Stationer</button>
+      <span class="score" id="score" aria-live="polite">⭐ 0</span>
+      <button class="icon" id="sound" type="button" aria-label="Ljud på" aria-pressed="true">🔊</button>
+    </header>
+
+    <section class="screen" id="home">
+      <h1>Flödeskollen</h1>
+      <p class="lead">Allt i flödet är inte vad det ser ut att vara. Vem ligger bakom, när, varför – och säger någon annan samma sak?</p>
+      <div class="stations">
+        <button class="station" data-go="feed" type="button"><span class="emoji">📱</span><b>Flödet</b><small>scrolla och flagga det som inte håller</small><i id="star-feed"></i></button>
+        <button class="station" data-go="trace" type="button"><span class="emoji">🧵</span><b>Spåra källan</b><small>från viralt inlägg tillbaka till ursprunget</small><i id="star-trace"></i></button>
+        <button class="station" data-go="sort" type="button"><span class="emoji">🗂️</span><b>Nyhet, åsikt eller reklam?</b><small>dra varje text till rätt fack</small><i id="star-sort"></i></button>
+        <button class="station" data-go="rate" type="button"><span class="emoji">⚖️</span><b>De fyra kriterierna</b><small>äkthet, tid, beroende, tendens</small><i id="star-rate"></i></button>
+        <button class="station" data-go="image" type="button"><span class="emoji">🖼️</span><b>Bild och AI</b><small>gammal, redigerad eller AI-gjord?</small><i id="star-image"></i></button>
+        <button class="station" data-go="quiz" type="button"><span class="emoji">📝</span><b>Slutprovet</b><small>åtta blandade frågor</small><i id="star-quiz"></i></button>
+      </div>
+      <div class="row"><button class="secondary" data-go="info" type="button">För läraren</button></div>
+      <p class="fine">Alla inlägg, konton, tidningar och personer i appen är påhittade. Gratis, utan konto och utan reklam. Ingenting om dig lämnar enheten.</p>
+    </section>
+
+    <!-- Station 1: a feed to scroll and flag -->
+    <section class="screen" id="feed" hidden>
+      <h2>Flödet <span class="count" id="feed-count"></span></h2>
+      <p class="feedback" id="feed-fb" aria-live="assertive"></p>
+      <div id="feed-end" class="end"></div>
+      <p class="task">Scrolla igenom flödet. Tryck <b>🚩 Flagga</b> på inlägg som är vilseledande eller behöver kollas innan du tror på dem. Lämna in när du är klar.</p>
+      <div class="feed" id="feed-list"></div>
+      <button class="primary" id="feed-submit" type="button">Lämna in</button>
+    </section>
+
+    <!-- Station 2: put a chain of shares in order -->
+    <section class="screen" id="trace" hidden>
+      <h2>Spåra källan <span class="count" id="trace-count"></span></h2>
+      <div id="trace-end" class="end"></div>
+      <p class="task" id="trace-claim"></p>
+      <p class="fine strong">Dra i ⠿ (eller använd pilarna) så att <b>ursprunget</b> hamnar överst och det senaste längst ner.</p>
+      <ol class="chain" id="trace-list"></ol>
+      <div class="row"><button class="primary" id="trace-check" type="button">Kolla ordningen</button><button class="ghost" id="trace-hint" type="button">Ledtråd</button></div>
+      <p class="feedback" id="trace-fb" aria-live="assertive"></p>
+      <button class="primary" id="trace-next" type="button" hidden>Nästa</button>
+    </section>
+
+    <!-- Station 3: drag a text to news, opinion or ad -->
+    <section class="screen" id="sort" hidden>
+      <h2>Nyhet, åsikt eller reklam? <span class="count" id="sort-count"></span></h2>
+      <div id="sort-end" class="end"></div>
+      <div class="sort-area" id="sort-area">
+        <div class="sort-card" id="sort-card" aria-live="polite"></div>
+        <div class="bins" id="sort-bins">
+          <button class="bin" type="button" data-bin="nyhet" aria-label="Lägg i facket Nyhet"><span>📰</span>Nyhet</button>
+          <button class="bin" type="button" data-bin="asikt" aria-label="Lägg i facket Åsikt"><span>💬</span>Åsikt</button>
+          <button class="bin" type="button" data-bin="reklam" aria-label="Lägg i facket Reklam"><span>🏷️</span>Reklam</button>
+        </div>
+      </div>
+      <div class="row"><button class="ghost" id="sort-hint" type="button">Ledtråd</button></div>
+      <p class="feedback" id="sort-fb" aria-live="assertive"></p>
+      <button class="primary" id="sort-next" type="button" hidden>Nästa</button>
+    </section>
+
+    <!-- Station 4: rate a source on the four criteria -->
+    <section class="screen" id="rate" hidden>
+      <h2>De fyra kriterierna <span class="count" id="rate-count"></span></h2>
+      <div id="rate-end" class="end"></div>
+      <p class="task" id="rate-q"></p>
+      <article class="source" id="rate-src"></article>
+      <p class="fine strong">Bedöm källan för just den här frågan: håller den, eller finns det ett problem?</p>
+      <div class="crit" id="rate-crit"></div>
+      <div class="row"><button class="primary" id="rate-check" type="button">Kolla</button><button class="ghost" id="rate-hint" type="button">Vad betyder kriterierna?</button></div>
+      <p class="feedback" id="rate-fb" aria-live="assertive"></p>
+      <button class="primary" id="rate-next" type="button" hidden>Nästa</button>
+    </section>
+
+    <!-- Station 5: images – old, edited or AI-made? -->
+    <section class="screen" id="image" hidden>
+      <h2>Bild och AI <span class="count" id="image-count"></span></h2>
+      <div id="image-end" class="end"></div>
+      <article class="post" id="image-post"></article>
+      <div class="tools" id="image-tools">
+        <button type="button" data-tool="sok">🔎 Bildsökning</button>
+        <button type="button" data-tool="zoom">🔍 Zooma in</button>
+        <button type="button" data-tool="kalla">👤 Avsändaren</button>
+      </div>
+      <div class="toolout" id="image-out" aria-live="polite"></div>
+      <p class="task">Vad stämmer om bilden?</p>
+      <div class="choices verdicts" id="image-choices"></div>
+      <p class="feedback" id="image-fb" aria-live="assertive"></p>
+      <button class="primary" id="image-next" type="button" hidden>Nästa</button>
+    </section>
+
+    <!-- The final quiz: one try per question, an explanation after every answer -->
+    <section class="screen" id="quiz" hidden>
+      <h2>Slutprovet <span class="count" id="q-count"></span></h2>
+      <div id="q-end" class="end"></div>
+      <p class="question" id="q-text"></p>
+      <div class="choices" id="q-choices"></div>
+      <p class="feedback" id="q-fb" aria-live="assertive"></p>
+      <button class="primary" id="q-next" type="button" hidden>Nästa fråga</button>
+    </section>
+
+    <!-- For the teacher -->
+    <section class="screen" id="info" hidden>
+      <h2>För läraren</h2>
+      <p class="task">Flödeskollen tränar källkritik i den miljö eleverna faktiskt läser i: ett flöde. Allt material är påhittat men byggt på vanliga mönster – gamla bilder i nytt sammanhang, påståenden som växer för varje delning, smygreklam och AI-gjorda bilder.</p>
+      <h3>Det här tränar appen (Lgr22)</h3>
+      <ul class="ids">
+        <li><b>SV.7-9.5.3</b> Hur man sovrar i en stor informationsmängd och prövar källors tillförlitlighet med ett källkritiskt förhållningssätt.</li>
+        <li><b>SV.7-9.1.1</b> Gemensam och enskild läsning. Strategier för att förstå, tolka och analysera texter från olika medier. Att urskilja texters budskap, tema och motiv samt deras syfte, avsändare och sammanhang. Att urskilja innehåll som kan vara direkt uttalat eller indirekt uttryckt i texten.</li>
+        <li><b>SH.7-9.6.2</b> Kritisk granskning av information, ståndpunkter och argument som rör samhällsfrågor i såväl digitala medier som i andra typer av källor.</li>
+        <li><b>SH.7-9.5.1</b> Hur media produceras, distribueras och konsumeras samt vilka möjligheter och svårigheter det kan innebära för mediernas roll i ett demokratiskt samhälle.</li>
+      </ul>
+      <h3>Så kan du använda den på en lektion</h3>
+      <ol class="ids">
+        <li>Börja gemensamt med Flödet på storskärm: låt klassen rösta om varje inlägg och säga <i>varför</i> innan ni lämnar in.</li>
+        <li>Eleverna gör stationerna i par och skriver ner ett exempel där de blev lurade – och vilket kriterium som hade avslöjat det.</li>
+        <li>Avsluta med Slutprovet och låt paren hitta ett eget exempel i veckans nyheter att granska med de fyra kriterierna.</li>
+      </ol>
+      <p class="fine">Uppgifterna slumpas ur större banker varje omgång. Stjärnorna sparas bara på enheten.</p>
+    </section>
+  </main>
+  <script src="core.js"></script>
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
